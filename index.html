@@ -44,7 +44,9 @@ src="https://www.facebook.com/tr?id=1068359922232709&ev=PageView&noscript=1"/></
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%}
+main>section,footer{overflow-x:clip}
+@supports not (overflow-x:clip){main>section,footer{overflow-x:hidden}}
 body{
   background:radial-gradient(120% 80% at 50% 0%, #1B1350 0%, var(--night) 55%) fixed, var(--night);
   color:var(--cream); font-family:'Outfit',system-ui,sans-serif; -webkit-font-smoothing:antialiased;
@@ -92,7 +94,8 @@ header.nav.scrolled{background:rgba(7,10,26,.75);backdrop-filter:blur(12px);bord
 .nav .btn{padding:.65rem 1.15rem;font-size:.92rem}
 
 /* ===== HERO ===== */
-.hero{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 0 70px;position:relative}
+.hero{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:110px 0 70px;position:relative;overflow:hidden}
+.hero-grid>*{min-width:0}
 .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:30px;align-items:center}
 .hero-grid>div:first-child{position:relative;z-index:2}
 .hero h1{font-size:clamp(2.7rem,6.6vw,5.4rem);line-height:.98;margin:1.2rem 0 1.2rem}
@@ -156,7 +159,7 @@ header.nav.scrolled{background:rgba(7,10,26,.75);backdrop-filter:blur(12px);bord
 .inc.note small{color:#FFB27A}
 
 /* ===== coverflow gallery ===== */
-.flow{position:relative;height:520px;perspective:1400px;user-select:none;touch-action:pan-y}
+.flow{position:relative;height:520px;perspective:1400px;user-select:none;-webkit-user-select:none;touch-action:pan-y;overflow:hidden}
 .flow-item{position:absolute;left:50%;top:50%;width:330px;height:440px;margin:-220px 0 0 -165px;border-radius:22px;overflow:hidden;
   transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s,filter .7s;border:2px solid rgba(255,246,230,.2);box-shadow:0 30px 70px rgba(0,0,0,.6);cursor:pointer}
 .flow-item img{width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -208,7 +211,7 @@ footer img{height:72px;width:auto;margin:0 auto 12px}
 .vcard figcaption small{display:block;font-weight:500;color:var(--gold2);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
 .vhint{text-align:center;color:var(--muted);font-size:.85rem;margin-top:14px}
 @media (max-width:900px){
-  .vwall{perspective:none;height:auto;display:block;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;cursor:auto;padding:10px 0 6px;scrollbar-width:none}
+  .vwall{touch-action:auto;perspective:none;height:auto;display:block;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;cursor:auto;padding:10px 0 6px;scrollbar-width:none}
   .vwall::-webkit-scrollbar{display:none}
   .vring{transform:none!important;width:auto;height:auto;display:flex;gap:14px;padding:0 22px}
   .vcard{position:relative;inset:auto;flex:none;width:62vw;max-width:260px;aspect-ratio:9/16;transform:none;scroll-snap-align:center}
@@ -224,8 +227,8 @@ footer img{height:72px;width:auto;margin:0 auto 12px}
 @media (max-width:900px){
   .hero{padding-top:96px}
   .hero-grid{grid-template-columns:1fr;gap:0}
-  .ring-stage{height:290px;order:-1;margin:-20px 0 -20px}
-  .ring{width:112px;height:152px}
+  .ring-stage{height:280px;order:-1;margin:-20px 0 -20px;perspective:900px}
+  .ring{width:96px;height:132px}
   .nav .btn{padding:.55rem .95rem;font-size:.85rem}
   .ring-glow{width:280px;bottom:40px}
   .facts{grid-template-columns:repeat(2,1fr)}
@@ -342,7 +345,7 @@ footer img{height:72px;width:auto;margin:0 auto 12px}
       <p>El río convertido en un camino de faroles, figuras gigantes de luz y la avenida encendida de punta a punta. Esto es lo que vas a vivir.</p>
     </div>
   </div>
-  <div class="vwall reveal" id="vwall" aria-label="Videos de los alumbrados 2026">
+  <div class="vwall" id="vwall" aria-label="Videos de los alumbrados 2026">
     <div class="vring" id="vring">
       <figure class="vcard" style="--i:-2.5"><video src="video/rio-azul.mp4" poster="img/2026-rio-azul.jpg" muted loop playsinline preload="none"></video><figcaption><small>Río Medellín</small>Desfile de luces sobre el agua</figcaption></figure>
       <figure class="vcard" style="--i:-1.5"><video src="video/oriental.mp4" poster="img/2026-oriental.jpg" muted loop playsinline preload="none"></video><figcaption><small>Figuras gigantes</small>Oriental</figcaption></figure>
@@ -646,9 +649,22 @@ var finePointer = matchMedia('(hover:hover) and (pointer:fine)').matches;
   items.forEach(function(el, i){ el.addEventListener('click', function(){ var off = i - cur; if (off > n/2) off -= n; if (off < -n/2) off += n; if (off) go(off); }); });
   document.getElementById('prev').onclick = function(){ go(-1); };
   document.getElementById('next').onclick = function(){ go(1); };
-  var sx = null;
-  flow.addEventListener('pointerdown', function(e){ sx = e.clientX; });
-  addEventListener('pointerup', function(e){ if (sx === null) return; var dx = e.clientX - sx; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); sx = null; });
+  var sx = null, sy = 0, horiz = null, swiped = false;
+  flow.addEventListener('touchstart', function(e){ var p = e.touches[0]; sx = p.clientX; sy = p.clientY; horiz = null; }, {passive:true});
+  flow.addEventListener('touchmove', function(e){
+    if (sx === null) return; var p = e.touches[0], dx = p.clientX - sx, dy = p.clientY - sy;
+    if (horiz === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) horiz = Math.abs(dx) > Math.abs(dy);
+    if (horiz) e.preventDefault();
+  }, {passive:false});
+  flow.addEventListener('touchend', function(e){
+    if (sx === null) return; var dx = e.changedTouches[0].clientX - sx;
+    if (horiz && Math.abs(dx) > 35){ swiped = true; go(dx < 0 ? 1 : -1); setTimeout(function(){ swiped = false; }, 350); }
+    sx = null;
+  });
+  var mx = null;
+  flow.addEventListener('mousedown', function(e){ mx = e.clientX; });
+  addEventListener('mouseup', function(e){ if (mx === null) return; var dx = e.clientX - mx; if (Math.abs(dx) > 40){ swiped = true; go(dx < 0 ? 1 : -1); setTimeout(function(){ swiped = false; }, 350); } mx = null; });
+  flow.addEventListener('click', function(e){ if (swiped){ e.stopPropagation(); e.preventDefault(); } }, true);
   addEventListener('resize', render);
   render(); restart();
 })();
